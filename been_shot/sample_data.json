@@ -1,0 +1,342 @@
+[
+  {
+    "model": "accounts.user",
+    "pk": 1,
+    "fields": {
+      "password": "pbkdf2_sha256$1000000$tcfvujBGRhVVlf5GklfccM$Mb8z7+sid2JPaPllj+zhFpAIC0VUPAr0OA3JA9QStJg=",
+      "last_login": "2025-02-27T10:39:29.715Z",
+      "is_superuser": true,
+      "first_name": "",
+      "last_name": "",
+      "is_staff": true,
+      "is_active": true,
+      "date_joined": "2025-02-15T10:57:42Z",
+      "username": "admin",
+      "email": "admin@admin.com",
+      "icon": "",
+      "status_message": "今年から大学生です！",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "accounts.user",
+    "pk": 2,
+    "fields": {
+      "password": "pbkdf2_sha256$870000$HPupeGrTUMeqZ8vdPUbSRa$W6sw9xPOh7UDcEosY6vcTWMKXYIdotc4cHZtKapMc9A=",
+      "last_login": null,
+      "is_superuser": false,
+      "first_name": "",
+      "last_name": "",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2025-02-15T15:27:30.864Z",
+      "username": "test1",
+      "email": "test@test1.com",
+      "icon": "",
+      "status_message": "",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "accounts.user",
+    "pk": 3,
+    "fields": {
+      "password": "pbkdf2_sha256$870000$kojwrfDoOHS8ln2Welc8Ou$XCoGRxcrHQ5X6dNHwdun6KAjI6w6Lo0bKlGiBz6qrDc=",
+      "last_login": null,
+      "is_superuser": false,
+      "first_name": "",
+      "last_name": "",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2025-02-15T15:31:18Z",
+      "username": "test2",
+      "email": "test@test2.com",
+      "icon": "",
+      "status_message": "",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "accounts.user",
+    "pk": 4,
+    "fields": {
+      "password": "pbkdf2_sha256$870000$8LpgnBuI89UAPQbUUwAnJy$178lpoJaRLTu6nIJZkUoM1QrPC7hDYXeGzBBm3uuelU=",
+      "last_login": null,
+      "is_superuser": false,
+      "first_name": "",
+      "last_name": "",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2025-02-15T16:19:30Z",
+      "username": "test3",
+      "email": "test@test3.com",
+      "icon": "",
+      "status_message": "",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "accounts.user",
+    "pk": 5,
+    "fields": {
+      "password": "pbkdf2_sha256$870000$pOFOrRniNq9nJCrakZL8HI$uFppU0NqRSvW+NPEyRw/I+xQ2X6k3KXuIxKPirrDcy0=",
+      "last_login": null,
+      "is_superuser": false,
+      "first_name": "",
+      "last_name": "",
+      "is_staff": false,
+      "is_active": true,
+      "date_joined": "2025-02-25T15:24:30.705Z",
+      "username": "test4",
+      "email": "test4@test.com",
+      "icon": "",
+      "status_message": "ステータスメッセージを新しく書きました。",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 1,
+    "fields": {
+      "user": 1,
+      "content": "晴れのち曇りらしいです。珍しいですよね。",
+      "photo": "post_photos/sample_1.png",
+      "created_at": "2025-02-15T15:11:07.560Z",
+      "updated_at": "2025-02-22T14:17:07.182Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 2,
+    "fields": {
+      "user": 2,
+      "content": "おはようございます",
+      "photo": "post_photos/sample_1.png",
+      "created_at": "2025-02-21T05:26:02.411Z",
+      "updated_at": "2025-02-21T05:26:02.411Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 3,
+    "fields": {
+      "user": 3,
+      "content": "森林が広がっています。",
+      "photo": "post_photos/sample_2.png",
+      "created_at": "2025-02-21T06:10:22.752Z",
+      "updated_at": "2025-02-21T06:10:22.752Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 4,
+    "fields": {
+      "user": 4,
+      "content": "昔ながらの風景を見て、なんとなく懐かしい気持ちになりました。",
+      "photo": "post_photos/sample_2.png",
+      "created_at": "2025-02-21T06:11:12.038Z",
+      "updated_at": "2025-02-21T06:11:12.038Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 5,
+    "fields": {
+      "user": 2,
+      "content": "コードを書いてみました。スクショにするとなんか変。。。",
+      "photo": "post_photos/sample_3.png",
+      "created_at": "2025-02-21T06:12:00.205Z",
+      "updated_at": "2025-02-21T06:12:00.205Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 6,
+    "fields": {
+      "user": 1,
+      "content": "投稿してみたよ！！！",
+      "photo": "post_photos/sample_3.png",
+      "created_at": "2025-02-21T08:19:45.442Z",
+      "updated_at": "2025-02-25T10:47:22.113Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 7,
+    "fields": {
+      "user": 3,
+      "content": "どうでしょうか！",
+      "photo": "post_photos/sample_4.png",
+      "created_at": "2025-02-22T11:15:47.023Z",
+      "updated_at": "2025-02-22T12:09:42.349Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 8,
+    "fields": {
+      "user": 1,
+      "content": "このアプリ使いやすいですね",
+      "photo": "post_photos/sample_4.png",
+      "created_at": "2025-02-22T12:25:31.826Z",
+      "updated_at": "2025-02-22T12:25:31.826Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 9,
+    "fields": {
+      "user": 1,
+      "content": "晴れのち曇りらしいです。忙しいですよね?",
+      "photo": "post_photos/sample_5.png",
+      "created_at": "2025-02-22T12:27:25.387Z",
+      "updated_at": "2025-02-22T14:26:23.224Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 10,
+    "fields": {
+      "user": 1,
+      "content": "テスト",
+      "photo": "post_photos/sample_5.png",
+      "created_at": "2025-02-22T12:27:38.177Z",
+      "updated_at": "2025-02-22T12:27:38.177Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 1,
+    "fields": {
+      "user": 1,
+      "content": "晴れのち曇りらしいです。珍しいですよね。",
+      "photo": "post_photos/sample_1.png",
+      "created_at": "2025-02-15T15:11:07.560Z",
+      "updated_at": "2025-02-22T14:17:07.182Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 2,
+    "fields": {
+      "user": 2,
+      "content": "おはようございます",
+      "photo": "post_photos/sample_1.png",
+      "created_at": "2025-02-21T05:26:02.411Z",
+      "updated_at": "2025-02-21T05:26:02.411Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 3,
+    "fields": {
+      "user": 3,
+      "content": "森林が広がっています。",
+      "photo": "post_photos/sample_2.png",
+      "created_at": "2025-02-21T06:10:22.752Z",
+      "updated_at": "2025-02-21T06:10:22.752Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 4,
+    "fields": {
+      "user": 4,
+      "content": "昔ながらの風景を見て、なんとなく懐かしい気持ちになりました。",
+      "photo": "post_photos/sample_2.png",
+      "created_at": "2025-02-21T06:11:12.038Z",
+      "updated_at": "2025-02-21T06:11:12.038Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 5,
+    "fields": {
+      "user": 2,
+      "content": "コードを書いてみました。スクショにするとなんか変。。。",
+      "photo": "post_photos/sample_3.png",
+      "created_at": "2025-02-21T06:12:00.205Z",
+      "updated_at": "2025-02-21T06:12:00.205Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 6,
+    "fields": {
+      "user": 1,
+      "content": "投稿してみたよ！！！",
+      "photo": "post_photos/sample_3.png",
+      "created_at": "2025-02-21T08:19:45.442Z",
+      "updated_at": "2025-02-25T10:47:22.113Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 7,
+    "fields": {
+      "user": 3,
+      "content": "どうでしょうか！",
+      "photo": "post_photos/sample_4.png",
+      "created_at": "2025-02-22T11:15:47.023Z",
+      "updated_at": "2025-02-22T12:09:42.349Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 8,
+    "fields": {
+      "user": 1,
+      "content": "このアプリ使いやすいですね",
+      "photo": "post_photos/sample_4.png",
+      "created_at": "2025-02-22T12:25:31.826Z",
+      "updated_at": "2025-02-22T12:25:31.826Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 9,
+    "fields": {
+      "user": 1,
+      "content": "晴れのち曇りらしいです。忙しいですよね?",
+      "photo": "post_photos/sample_5.png",
+      "created_at": "2025-02-22T12:27:25.387Z",
+      "updated_at": "2025-02-22T14:26:23.224Z",
+      "is_deleted": false
+    }
+  },
+  {
+    "model": "posts.post",
+    "pk": 10,
+    "fields": {
+      "user": 1,
+      "content": "テスト",
+      "photo": "post_photos/sample_5.png",
+      "created_at": "2025-02-22T12:27:38.177Z",
+      "updated_at": "2025-02-22T12:27:38.177Z",
+      "is_deleted": false
+    }
+  }
+]
