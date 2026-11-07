@@ -37,6 +37,7 @@ class _LoginPageState extends State<LoginPage> {
           content: Text('ログインしました'),
         ),
       );
+      await GoRouter.of(context).replace(Routes.home);
     } on DioException catch (e) {
       final statusCode = e.response?.statusCode;
       final data = e.response?.data;
@@ -70,7 +71,7 @@ class _LoginPageState extends State<LoginPage> {
   String? _invalidFieldError;
   final _formKey = GlobalKey<FormState>();
   final _emailKey = GlobalKey<FormFieldState>();
-  final _passwordlKey = GlobalKey<FormFieldState>();
+  final _passwordKey = GlobalKey<FormFieldState>();
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +124,7 @@ class _LoginPageState extends State<LoginPage> {
                         height: 20,
                       ),
                       TextFormField(
-                        key: _passwordlKey,
+                        key: _passwordKey,
                         decoration: InputDecoration(
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
@@ -184,7 +185,7 @@ class _LoginPageState extends State<LoginPage> {
                             if (_formKey.currentState?.validate() ?? false) {
                               final formData = LoginUser(
                                 email: _emailKey.currentState?.value,
-                                password: _passwordlKey.currentState?.value,
+                                password: _passwordKey.currentState?.value,
                               );
                               handleSubmit(
                                 context,
