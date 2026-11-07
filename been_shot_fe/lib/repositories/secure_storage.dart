@@ -4,8 +4,9 @@ class SecureStorage {
   factory SecureStorage() => _instance;
   SecureStorage._createSingleton();
   static final SecureStorage _instance = SecureStorage._createSingleton();
-  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
-
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
+    webOptions: WebOptions.defaultOptions,
+  );
   Future<void> saveToken(
     String key,
     String token,
