@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'routes.dart';
 
 void main() async {
-  runApp(const BeEnShotApp());
+  runApp(
+    // ProviderScope で囲う
+    const ProviderScope(
+      child: BeEnShotApp(),
+    ),
+  );
 }
 
 class BeEnShotApp extends StatelessWidget {
