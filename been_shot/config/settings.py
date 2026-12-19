@@ -38,10 +38,10 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
-    "corsheaders",
-    "accounts",
     "rest_framework_simplejwt",
+    "accounts",
     "posts",
+    "corsheaders",
 ]
 
 MIDDLEWARE = [
@@ -142,7 +142,6 @@ REST_FRAMEWORK = {
     "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%S%z",
 }
 
-# JWT のオプション追加
 from datetime import timedelta
 
 SIMPLE_JWT = {

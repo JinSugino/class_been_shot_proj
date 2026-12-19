@@ -212,7 +212,6 @@ class _SignupPageState extends State<SignupPage> {
                               : () {
                                   if (_formKey.currentState?.validate() ??
                                       false) {
-                                    // if 内の処理を追加
                                     final formData = SignupUser(
                                       username:
                                           _usernameKey.currentState?.value,

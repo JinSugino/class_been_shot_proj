@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeEn Shot コードツアー</title>
+<style>
+:root{
+  --bg:#f7f8f6; --panel:#ffffff; --text:#1b1f1c; --muted:#5d665f; --line:#dfe4df;
+  --accent:#1f8a3a; --accent-soft:#e3f6e6; --accent-strong:#53e267;
+  --fe:#2f6fd6; --fe-soft:#e6eefb; --be:#b4561b; --be-soft:#fbede3;
+  --code-bg:#f2f4f1; --mark:#fff3b8; --warn-soft:#fff6e0; --warn:#9a6a00;
+  --tk-kw:#8a3fb8; --tk-str:#1f7a35; --tk-com:#8a938c; --tk-num:#b4561b; --tk-ann:#2f6fd6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121513; --panel:#1a1e1b; --text:#e6ebe7; --muted:#9aa49c; --line:#2c332e;
+    --accent:#6fe383; --accent-soft:#1d3322; --accent-strong:#53e267;
+    --fe:#7fa9f0; --fe-soft:#1b2638; --be:#f0a06a; --be-soft:#36241a;
+    --code-bg:#151916; --mark:#3d3714; --warn-soft:#2f2712; --warn:#e8c25a;
+    --tk-kw:#d29bf2; --tk-str:#8fdc9e; --tk-com:#6c766e; --tk-num:#f0a06a; --tk-ann:#7fa9f0;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121513; --panel:#1a1e1b; --text:#e6ebe7; --muted:#9aa49c; --line:#2c332e;
+  --accent:#6fe383; --accent-soft:#1d3322; --accent-strong:#53e267;
+  --fe:#7fa9f0; --fe-soft:#1b2638; --be:#f0a06a; --be-soft:#36241a;
+  --code-bg:#151916; --mark:#3d3714; --warn-soft:#2f2712; --warn:#e8c25a;
+  --tk-kw:#d29bf2; --tk-str:#8fdc9e; --tk-com:#6c766e; --tk-num:#f0a06a; --tk-ann:#7fa9f0;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+  line-height:1.75;font-size:16px}
+code,pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+a{color:var(--accent)}
+
+/* ---------- header ---------- */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.top-inner{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.brand span{color:var(--accent)}
+.progress{flex:1;height:6px;background:var(--line);border-radius:99px;overflow:hidden;min-width:40px}
+.progress i{display:block;height:100%;width:0;background:var(--accent-strong);transition:width .25s}
+.count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;white-space:nowrap}
+.icon-btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;
+  padding:6px 10px;font-size:14px;cursor:pointer;white-space:nowrap}
+.no-js .js-only{display:none}
+
+/* ---------- pipeline (現在地マップ) ---------- */
+.map{max-width:980px;margin:0 auto;padding:8px 16px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.lane{flex:1 1 300px;border-radius:12px;padding:6px 8px 8px;border:1px solid var(--line);background:var(--panel)}
+.lane h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.lane.fe h4 b{color:var(--fe)} .lane.be h4 b{color:var(--be)}
+.nodes{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.node{font-size:12px;line-height:1.3;padding:4px 8px;border-radius:8px;border:1px solid var(--line);color:var(--muted);
+  background:var(--bg);transition:all .2s;white-space:nowrap}
+.arrow{color:var(--muted);font-size:11px}
+.fe .node.on{background:var(--fe-soft);border-color:var(--fe);color:var(--text);font-weight:700}
+.be .node.on{background:var(--be-soft);border-color:var(--be);color:var(--text);font-weight:700}
+.wire{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);flex:0 0 auto;padding:0 2px;text-align:center;line-height:1.2}
+.map-wrap{position:sticky;top:53px;z-index:15;background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.map-wrap.collapsed{display:none}
+@media (max-width:700px){
+  .map-wrap{position:static;border-bottom:0}
+  .map{padding:8px 16px 0}
+  .wire{width:100%;padding:0}
+  .wire br{display:none}
+  .lane{flex-basis:100%}
+  .top-inner{gap:8px}
+  .brand{font-size:15px}
+  .progress{display:none}
+  .icon-btn{padding:5px 8px}
+}
+
+/* ---------- layout ---------- */
+main{max-width:980px;margin:0 auto;padding:8px 16px 120px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 22px 26px;margin:18px 0}
+.tour .step{display:none}
+.tour .step.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.04em}
+.step h2{margin:2px 0 10px;font-size:26px;line-height:1.35}
+.step h3{margin:26px 0 8px;font-size:18px}
+.lead{font-size:17px;color:var(--text)}
+.muted{color:var(--muted)}
+p{margin:10px 0}
+ul,ol{padding-left:1.4em;margin:8px 0}
+li{margin:4px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;vertical-align:2px}
+.tag.fe{background:var(--fe-soft);color:var(--fe)} .tag.be{background:var(--be-soft);color:var(--be)}
+:not(pre)>code{background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:.88em;word-break:break-word}
+
+/* code block */
+.code{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--code-bg)}
+.code .file{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:6px 12px;border-bottom:1px solid var(--line);color:var(--muted);background:var(--panel)}
+.code .file b{color:var(--text);font-weight:700;word-break:break-all}
+.code pre{margin:0;padding:12px 0;overflow-x:auto;font-size:13px;line-height:1.6;tab-size:2}
+.code pre code{display:block;min-width:max-content}
+.code .ln{display:block;padding:0 14px}
+.code .ln.hl{background:var(--mark);box-shadow:inset 3px 0 0 var(--warn)}
+.tk-kw{color:var(--tk-kw)} .tk-str{color:var(--tk-str)} .tk-com{color:var(--tk-com);font-style:italic}
+.tk-num{color:var(--tk-num)} .tk-ann{color:var(--tk-ann)}
+
+/* boxes */
+.point{border-radius:12px;padding:12px 16px;margin:16px 0;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.point::before{content:"ここがポイント";display:block;font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.05em;margin-bottom:2px}
+.point.q::before{content:"考えてみよう"}
+.note{border-radius:12px;padding:12px 16px;margin:16px 0;background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
+.note::before{content:"注意";display:block;font-size:12px;font-weight:800;color:var(--warn);letter-spacing:.05em;margin-bottom:2px}
+.point p:first-child,.note p:first-child{margin-top:0}
+.point p:last-child,.note p:last-child{margin-bottom:0}
+
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}
+.tbl{overflow-x:auto}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:700}
+td code{white-space:normal;overflow-wrap:anywhere;word-break:normal}
+
+/* journey (順番に追う) */
+.journey{list-style:none;padding:0;margin:14px 0;counter-reset:j}
+.journey li{position:relative;padding:8px 12px 8px 46px;margin:0;border-left:2px solid var(--line);margin-left:16px}
+.journey li::before{counter-increment:j;content:counter(j);position:absolute;left:-15px;top:8px;width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:var(--panel);border:2px solid var(--accent);color:var(--accent)}
+.journey li.fe::before{border-color:var(--fe);color:var(--fe)}
+.journey li.be::before{border-color:var(--be);color:var(--be)}
+.journey li:last-child{border-left-color:transparent}
+.journey .where{font-size:12px;color:var(--muted);display:block}
+
+/* flow chart */
+.flow{display:flex;flex-direction:column;align-items:center;gap:4px;margin:16px 0;font-size:14px}
+.flow .box{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 14px;text-align:center;max-width:100%}
+.flow .box.ok{border-color:var(--accent);background:var(--accent-soft);font-weight:700}
+.flow .box.ng{border-color:var(--be);background:var(--be-soft);font-weight:700}
+.flow .down{color:var(--muted);font-size:12px}
+.flow .split{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.flow .split>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.card h4{margin:0 0 4px;font-size:15px}
+@media (max-width:640px){
+  .grid2{grid-template-columns:1fr}
+  .step{padding:18px 16px 22px;border-radius:14px}
+  .step h2{font-size:22px}
+  .code pre{font-size:12px}
+}
+
+/* bottom nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav-inner{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center}
+.nav button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer}
+.prev{background:var(--panel);color:var(--text);border:1px solid var(--line)!important}
+.next{background:var(--accent-strong);color:#0b2a12;flex:1}
+.nav button:disabled{opacity:.35;cursor:default}
+.no-js .nav{display:none}
+
+/* toc drawer */
+.toc{position:fixed;inset:0;z-index:30;display:none}
+.toc.open{display:block}
+.toc .shade{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.toc .sheet{position:absolute;right:0;top:0;bottom:0;width:min(360px,88vw);background:var(--panel);border-left:1px solid var(--line);
+  padding:18px 14px;overflow:auto}
+.toc h3{margin:0 0 10px;font-size:16px}
+.toc ol{list-style:none;padding:0;margin:0}
+.toc li{margin:2px 0}
+.toc a{display:block;text-decoration:none;color:var(--text);padding:8px 10px;border-radius:10px;font-size:15px}
+.toc a b{display:inline-block;width:1.8em;color:var(--muted);font-variant-numeric:tabular-nums}
+.toc a.cur{background:var(--accent-soft);font-weight:700}
+.toc a.cur b{color:var(--accent)}
+.static-toc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.tour .static-toc{display:none}
+</style>
+</head>
+<body class="no-js">
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">BeEn <span>Shot</span> ツアー</div>
+    <div class="progress js-only" aria-hidden="true"><i id="bar"></i></div>
+    <div class="count js-only" id="count"></div>
+    <button class="icon-btn js-only" id="mapBtn" title="現在地マップの表示切替">マップ</button>
+    <button class="icon-btn js-only" id="tocBtn">目次</button>
+  </div>
+</header>
+<div class="map-wrap" id="map">
+  <div class="map" aria-label="現在地マップ">
+    <div class="lane fe">
+      <h4><b>📱 Flutter アプリ</b>（been_shot_fe）</h4>
+      <div class="nodes">
+        <span class="node" data-n="screen">画面 screens</span><span class="arrow">→</span>
+        <span class="node" data-n="provider">Provider</span><span class="arrow">→</span>
+        <span class="node" data-n="service">Service</span><span class="arrow">→</span>
+        <span class="node" data-n="dio">Dio＋Interceptor</span>
+        <span class="node" data-n="storage">🔐 SecureStorage</span>
+      </div>
+    </div>
+    <div class="wire">HTTP<br> JSON<br> ⇄</div>
+    <div class="lane be">
+      <h4><b>🖥 Django サーバー</b>（been_shot）</h4>
+      <div class="nodes">
+        <span class="node" data-n="url">URL</span><span class="arrow">→</span>
+        <span class="node" data-n="view">View</span><span class="arrow">→</span>
+        <span class="node" data-n="serializer">Serializer</span><span class="arrow">→</span>
+        <span class="node" data-n="model">Model / DB</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+
+<nav class="static-toc">
+  <b>目次</b>
+  <ol>
+    <li><a href="#s1">全体像：2つのフォルダと通信の流れ</a></li>
+    <li><a href="#s2">データの形：User と Post</a></li>
+    <li><a href="#s3">URL → View → Serializer の役割分担</a></li>
+    <li><a href="#s4">会員登録を端から端まで追う</a></li>
+    <li><a href="#s5">JWT：access と refresh</a></li>
+    <li><a href="#s6">トークンを安全に保存する</a></li>
+    <li><a href="#s7">起動時の振り分け</a></li>
+    <li><a href="#s8">投稿一覧：Provider と画面</a></li>
+    <li><a href="#s9">Interceptor：401 で自動リフレッシュ</a></li>
+    <li><a href="#s10">権限・論理削除と、この先</a></li>
+  </ol>
+</nav>
+
+<!-- ===================== 1 ===================== -->
+<section class="step" id="s1" data-on="screen provider service dio storage url view serializer model" data-title="全体像">
+  <div class="kicker">STEP 1</div>
+  <h2>全体像：2つのフォルダと通信の流れ</h2>
+  <p class="lead">BeEn Shot は「投稿を見て・書く」SNS アプリです。<b>スマホで動く Flutter アプリ</b>と、<b>データを持つ Django サーバー</b>の 2 つでできていて、両者は HTTP で JSON をやり取りします。</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h4><span class="tag fe">Flutter</span> been_shot_fe/lib</h4>
+      <ul>
+        <li><code>screens/</code> 画面（ログイン・会員登録・ホーム）</li>
+        <li><code>components/</code> 画面の部品（投稿1件・下部バー）</li>
+        <li><code>providers/</code> 画面に渡す「状態」（Riverpod）</li>
+        <li><code>services/</code> サーバーとの通信（Dio）</li>
+        <li><code>repositories/</code> 端末への保存</li>
+        <li><code>models/</code> データの型（freezed）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4><span class="tag be">Django</span> been_shot</h4>
+      <ul>
+        <li><code>config/</code> 設定（settings.py）と URL の入口</li>
+        <li><code>accounts/</code> ユーザー・会員登録・ログイン</li>
+        <li><code>posts/</code> 投稿の一覧・詳細・削除</li>
+        <li><code>sample_data.json</code> 初期データ</li>
+      </ul>
+      <p class="muted" style="font-size:14px">Django REST framework（DRF）で API を作り、simplejwt でログインを扱います。</p>
+    </div>
+  </div>
+
+  <h3>上のマップの読み方</h3>
+  <p>画面上部の<b>現在地マップ</b>は、データが通る道筋です。左から右へリクエストが進み、右から左へレスポンスが戻ります。各ステップで「今どこの話をしているか」が光ります。</p>
+
+  <h3>サーバーが用意している API</h3>
+  <div class="tbl"><table>
+    <tr><th>メソッドとURL</th><th>何をする</th><th>ログイン</th></tr>
+    <tr><td><code>POST /api/auth/users/</code></td><td>会員登録</td><td>不要</td></tr>
+    <tr><td><code>POST /api/auth/token/</code></td><td>ログイン（トークン発行）</td><td>不要</td></tr>
+    <tr><td><code>POST /api/auth/token/refresh/</code></td><td>アクセストークンの再発行</td><td>不要</td></tr>
+    <tr><td><code>POST /api/auth/token/verify/</code></td><td>トークンがまだ有効か確認</td><td>不要</td></tr>
+    <tr><td><code>GET / POST /api/posts/</code></td><td>投稿の一覧 / 新規作成</td><td>必要</td></tr>
+    <tr><td><code>GET / PUT / PATCH / DELETE /api/posts/&lt;id&gt;/</code></td><td>投稿1件の取得・更新・削除</td><td>更新と削除は本人だけ</td></tr>
+  </table></div>
+
+  <div class="point"><p>このツアーは「下（データ）から上（画面）へ」積み上げ、そのあと「ユーザーの操作が端から端までどう流れるか」を追います。迷ったら上のマップに戻ってください。</p></div>
+</section>
+
+<!-- ===================== 2 ===================== -->
+<section class="step" id="s2" data-on="model" data-title="データの形">
+  <div class="kicker">STEP 2</div>
+  <h2>データの形：User と Post</h2>
+  <p class="lead">アプリの土台は「どんなデータを保存するか」です。Django では <b>Model</b> クラスを1つ書くと、データベースのテーブルが1つできます。</p>
+
+  <div class="code"><div class="file"><b>been_shot/accounts/models.py</b><span>Python</span></div>
+<pre><code class="lang-py" data-hl="2,3,4,18">class User(AbstractUser):
+    email = models.EmailField(
+        "メールアドレス",
+        unique=True,
+    )
+    icon = models.ImageField(
+        "アイコン",
+        upload_to="user_icons/",
+        blank=True,
+        null=True,
+    )
+    status_message = models.CharField(
+        "ステータスメッセージ",
+        max_length=100,
+        blank=True,
+    )
+
+    USERNAME_FIELD = "email"</code></pre></div>
+
+  <ul>
+    <li><code>AbstractUser</code> を継承すると、パスワードやユーザー名など Django 標準のユーザー機能をそのまま使えます。</li>
+    <li><code>USERNAME_FIELD = "email"</code> により、<b>ログインはメールアドレスで行う</b>ことになります。</li>
+    <li><code>settings.py</code> の <code>AUTH_USER_MODEL = "accounts.User"</code> で「標準のユーザーの代わりにこれを使う」と宣言しています。</li>
+  </ul>
+
+  <div class="code"><div class="file"><b>been_shot/posts/models.py</b><span>Python</span></div>
+<pre><code class="lang-py" data-hl="2,3,4,15">class Post(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        verbose_name="投稿者",
+        related_name="created_posts",
+    )
+    content = models.TextField("本文", max_length=500)
+    photo = models.ImageField(
+        "添付画像", upload_to="post_photos/", null=True, blank=True
+    )
+    created_at = models.DateTimeField("投稿日時", auto_now_add=True)
+    updated_at = models.DateTimeField("更新日時", auto_now=True)
+    is_deleted = models.BooleanField("削除済み", default=False)</code></pre></div>
+
+  <ul>
+    <li><code>ForeignKey</code> は「この投稿は<b>どのユーザー</b>のものか」を表します。1人のユーザーがたくさんの投稿を持てます（1対多）。</li>
+    <li><code>on_delete=models.SET_NULL</code>：ユーザーが消えても投稿は残り、投稿者が空（null）になります。</li>
+    <li><code>is_deleted</code> は STEP 10 で出てくる「論理削除」に使います。</li>
+  </ul>
+
+  <h3>同じデータを Flutter でも定義している</h3>
+  <p>サーバーから届いた JSON を Dart で扱うために、アプリ側にも同じ形の型があります。</p>
+  <div class="code"><div class="file"><b>been_shot_fe/lib/models/posts.dart</b><span>Dart</span></div>
+<pre><code class="lang-dart" data-hl="7">@freezed
+abstract class Post with _$Post {
+  const factory Post({
+    required int id,
+    required PostUser user,
+    required String content,
+    String? photo,
+    required String createdAt,
+  }) = _Post;
+
+  factory Post.fromJson(Map&lt;String, Object?&gt; json) =&gt; _$PostFromJson(json);
+}</code></pre></div>
+  <ul>
+    <li><code>@freezed</code> を付けると、<code>fromJson</code> や比較などの面倒なコードが <code>posts.freezed.dart</code> / <code>posts.g.dart</code> に<b>自動生成</b>されます（<code>dart run build_runner build</code>）。自動生成ファイルは読まなくて大丈夫です。</li>
+    <li><code>String?</code> の <code>?</code> は「空（null）でもよい」の意味。写真は付いていない投稿もあるので <code>photo</code> は <code>String?</code> です。</li>
+    <li>Python は <code>created_at</code>、Dart は <code>createdAt</code>。<code>build.yaml</code> の <code>field_rename: snake</code> がこの名前の違いを自動で変換しています。</li>
+  </ul>
+
+  <div class="point"><p>同じ「投稿」を、<b>Python（保存する側）</b>と<b>Dart（表示する側）</b>の2か所で定義しています。片方にフィールドを足したら、もう片方もそろえる必要があります。</p></div>
+</section>
+
+<!-- ===================== 3 ===================== -->
+<section class="step" id="s3" data-on="url view serializer model" data-title="URL→View→Serializer">
+  <div class="kicker">STEP 3</div>
+  <h2>URL → View → Serializer の役割分担</h2>
+  <p class="lead">リクエストが Django に届くと、<b>URL</b>で行き先が決まり、<b>View</b>が処理を担当し、<b>Serializer</b>が Model と JSON を相互に変換します。</p>
+
+  <div class="code"><div class="file"><b>been_shot/config/urls.py</b><span>入口</span></div>
+<pre><code class="lang-py">urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("api/auth/", include("accounts.urls")),
+    path("api/", include("posts.urls")),
+]</code></pre></div>
+  <div class="code"><div class="file"><b>been_shot/posts/urls.py</b><span>投稿アプリの URL</span></div>
+<pre><code class="lang-py">urlpatterns = [
+    path("posts/", views.PostListView.as_view(), name="post-list"),
+    path("posts/&lt;int:pk&gt;/", views.PostDetailView.as_view(), name="post-detail"),
+]</code></pre></div>
+  <p><code>/api/</code> ＋ <code>posts/</code> で、<code>/api/posts/</code> は <code>PostListView</code> に届きます。<code>&lt;int:pk&gt;</code> は URL の数字（投稿のID）を受け取る部分です。</p>
+
+  <div class="code"><div class="file"><b>been_shot/posts/views.py</b><span>View</span></div>
+<pre><code class="lang-py" data-hl="1,2,4">class PostListView(generics.ListCreateAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = PostSerializer
+    queryset = Post.objects.filter(is_deleted=False).order_by("-created_at")</code></pre></div>
+  <ul>
+    <li><code>ListCreateAPIView</code> を継承するだけで、<b>GET（一覧）と POST（作成）</b>の処理が用意されます。自分で書くのは「設定」の3行だけです。</li>
+    <li><code>IsAuthenticated</code>：ログインしていない人のリクエストは 401 で断られます。</li>
+    <li><code>queryset</code>：削除済みでない投稿を、新しい順（<code>-</code> は降順）に取り出します。</li>
+  </ul>
+
+  <div class="code"><div class="file"><b>been_shot/posts/serializers.py</b><span>Serializer（抜粋）</span></div>
+<pre><code class="lang-py" data-hl="2">class PostSerializer(serializers.ModelSerializer):
+    user=UserSerializer(read_only=True)
+
+    class Meta:
+        model = Post
+        fields = [
+            "id",
+            "user",
+            "content",
+            "photo",
+            "created_at",
+        ]</code></pre></div>
+  <p><code>fields</code> に書いた項目だけが JSON になります。<code>user</code> の行は、投稿者を ID だけでなく <code>UserSerializer</code> の形（id・username・icon）で<b>入れ子にして</b>返すための指定です。結果として、アプリには次のような JSON が届きます。</p>
+  <div class="code"><div class="file"><b>GET /api/posts/ のレスポンス例</b><span>JSON</span></div>
+<pre><code class="lang-json">[
+  {
+    "id": 3,
+    "user": { "id": 2, "username": "test1", "icon": null },
+    "content": "今日のランチ",
+    "photo": "http://localhost:8000/media/post_photos/lunch.jpg",
+    "created_at": "2026-11-07T12:30:00+0900"
+  }
+]</code></pre></div>
+  <p class="muted" style="font-size:14px">※ 値は説明用の例です。日時の形式は settings.py の <code>DATETIME_FORMAT</code> で決めています。</p>
+
+  <div class="point"><p><b>URL ＝ 受付</b>、<b>View ＝ 担当者</b>、<b>Serializer ＝ 翻訳係</b>、<b>Model ＝ 倉庫</b>。DRF の汎用ビュー（generics）を使うと、担当者の仕事の大半を自動でやってくれます。</p></div>
+</section>
+
+<!-- ===================== 4 ===================== -->
+<section class="step" id="s4" data-on="screen service dio url view serializer model" data-title="会員登録を追う">
+  <div class="kicker">STEP 4</div>
+  <h2>会員登録を端から端まで追う</h2>
+  <p class="lead">「会員登録」ボタンを押してからアカウントができるまでを、ファイルをまたいで順番に追ってみます。</p>
+
+  <ol class="journey">
+    <li class="fe"><b>入力チェック</b>：ボタンが押されると、まず画面の中で空欄やメール形式をチェック<span class="where">screens/signup.dart（validator）</span></li>
+    <li class="fe"><b>データにまとめる</b>：入力値を <code>SignupUser</code> 型にまとめる<span class="where">models/signup_user.dart</span></li>
+    <li class="fe"><b>送信</b>：<code>AccountService.signup()</code> が <code>POST /api/auth/users/</code> を送る<span class="where">services/account.dart</span></li>
+    <li class="be"><b>受付</b>：URL から <code>RegisterView</code> に届く<span class="where">accounts/urls.py → views.py</span></li>
+    <li class="be"><b>サーバー側チェックと保存</b>：パスワードの強さとユーザー名をチェックし、OK ならパスワードを暗号化（ハッシュ化）して保存<span class="where">accounts/serializers.py</span></li>
+    <li class="fe"><b>結果を表示</b>：成功ならログイン画面へ。失敗（400）なら項目ごとのエラーを表示<span class="where">screens/signup.dart（handleSubmit）</span></li>
+  </ol>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/screens/signup.dart</b><span>①② ボタンを押したとき</span></div>
+<pre><code class="lang-dart" data-hl="2,4,10">onPressed: _isLoading
+    ? null
+    : () {
+        if (_formKey.currentState?.validate() ?? false) {
+          final formData = SignupUser(
+            username: _usernameKey.currentState?.value,
+            email: _emailKey.currentState?.value,
+            password: _passwordKey.currentState?.value,
+          );
+          handleSubmit(context, formData: formData);
+        }
+      },</code></pre></div>
+  <p>通信中（<code>_isLoading</code>）はボタンを <code>null</code>（押せない状態）にして、二重送信を防いでいます。</p>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/services/account.dart</b><span>③ 送信</span></div>
+<pre><code class="lang-dart">Future&lt;void&gt; signup({
+  required SignupUser signupUser,
+}) async {
+  final dioClient = DioClient();
+  final url = '$baseUrl/users/';
+  await dioClient.unauthDio.post(
+    url,
+    data: signupUser.toJson(),
+  );
+}</code></pre></div>
+
+  <div class="code"><div class="file"><b>been_shot/accounts/serializers.py</b><span>⑤ サーバー側</span></div>
+<pre><code class="lang-py" data-hl="2,15">class RegisterSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, validators=[validate_password])
+
+    class Meta:
+        model = User
+        fields = ["username", "email", "password"]
+
+    def validate(self, attrs):
+        username = attrs.get("username", "")
+        if not username.isalnum():
+            raise serializers.ValidationError(self.default_error_messages)
+        return attrs
+
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)</code></pre></div>
+  <ul>
+    <li><code>write_only=True</code>：パスワードは受け取るだけで、レスポンスには含めません。</li>
+    <li><code>validate_password</code>：8文字以上・よくあるパスワードではない・数字だけではない、などを Django がチェックします。</li>
+    <li><code>create_user</code>：パスワードを<b>そのまま保存せず</b>ハッシュ化して保存します。</li>
+  </ul>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/screens/signup.dart</b><span>⑥ エラーを項目ごとに表示</span></div>
+<pre><code class="lang-dart" data-hl="4,7,8,9">} on DioException catch (e) {
+  final statusCode = e.response?.statusCode;
+  final data = e.response?.data;
+  if (statusCode == 400 &amp;&amp; data is Map&lt;String, dynamic&gt;) {
+    final errors = data;
+    setState(() {
+      _invalidUsernameError = (errors['username'] as List?)?.first;
+      _invalidEmailError = (errors['email'] as List?)?.first;
+      _invalidPasswordError = (errors['password'] as List?)?.first;
+    });</code></pre></div>
+  <p>DRF は失敗すると <code>{"email": ["この項目は既に使われています"]}</code> のように<b>項目名ごとのエラー</b>を返します。それを各入力欄の <code>errorText</code> に入れて赤字で表示しています。</p>
+
+  <div class="point"><p>入力チェックは<b>アプリ側とサーバー側の両方</b>にあります。アプリ側は「すぐ教えてあげる」ため、サーバー側は「絶対に守る」ため（アプリを通さずに API を直接呼ぶこともできるので）です。</p></div>
+</section>
+
+<!-- ===================== 5 ===================== -->
+<section class="step" id="s5" data-on="screen service dio url view" data-title="JWT">
+  <div class="kicker">STEP 5</div>
+  <h2>JWT：access と refresh</h2>
+  <p class="lead">ログインに成功すると、サーバーは<b>2種類のトークン</b>（ログイン済みを証明する文字列）を返します。以後のリクエストにはこれを付けて「ログイン済みの〇〇です」と名乗ります。</p>
+
+  <div class="grid2">
+    <div class="card"><h4>🎫 access トークン</h4><p>API を使うための<b>入館証</b>。毎回のリクエストに付ける。<br>有効期限 <b>10分</b>（短い）</p></div>
+    <div class="card"><h4>🔁 refresh トークン</h4><p>入館証を<b>再発行するための引換券</b>。普段は使わない。<br>有効期限 <b>7日</b>（長い）</p></div>
+  </div>
+
+  <div class="code"><div class="file"><b>been_shot/config/settings.py</b><span>有効期限の設定</span></div>
+<pre><code class="lang-py">SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=10),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ROTATE_REFRESH_TOKENS': False,
+    'BLACKLIST_AFTER_ROTATION': True,
+}</code></pre></div>
+
+  <p>ログインの API は自分で書いていません。simplejwt が用意しているビューを URL につなぐだけです。</p>
+  <div class="code"><div class="file"><b>been_shot/accounts/urls.py</b><span>Python</span></div>
+<pre><code class="lang-py">urlpatterns = [
+    path("users/", views.RegisterView.as_view(), name="users"),
+    path("token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),  # ログイン
+    path("token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),  # refresh
+    path("token/verify/", TokenVerifyView.as_view(), name="token_verify"),
+]</code></pre></div>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/services/account.dart</b><span>ログイン処理</span></div>
+<pre><code class="lang-dart" data-hl="14,15">Future&lt;void&gt; login({
+  required LoginUser loginUser,
+}) async {
+  final dioClient = DioClient();
+  final url = '$baseUrl/token/';
+  final response = await dioClient.unauthDio.post(
+    url,
+    data: loginUser.toJson(),
+  );
+
+  final accessToken = response.data['access'] as String;
+  final refreshToken = response.data['refresh'] as String;
+  final secureStorage = SecureStorage();
+  await secureStorage.saveToken('access', accessToken);
+  await secureStorage.saveToken('refresh', refreshToken);
+}</code></pre></div>
+  <p>メールとパスワードが間違っていると、サーバーは <b>401</b> を返します。<code>login.dart</code> はそれを受け取って「ログインに失敗しました」と表示します。成功したら <code>GoRouter.of(context).replace(Routes.home)</code> でホームへ移ります（<code>replace</code> なので「戻る」でログイン画面に戻りません）。</p>
+
+  <div class="point q"><p>なぜ access の期限をわざと短く（10分）しているのでしょう？　ヒント：もし access トークンが盗まれたら、それはいつまで悪用できるでしょうか。</p></div>
+</section>
+
+<!-- ===================== 6 ===================== -->
+<section class="step" id="s6" data-on="service storage" data-title="トークンの保存">
+  <div class="kicker">STEP 6</div>
+  <h2>トークンを安全に保存する</h2>
+  <p class="lead">トークンはパスワードと同じくらい大事な情報です。アプリを閉じても残り、しかも他のアプリからは読めない場所に保存します。</p>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/repositories/secure_storage.dart</b><span>Dart</span></div>
+<pre><code class="lang-dart" data-hl="2,3,4">class SecureStorage {
+  factory SecureStorage() =&gt; _instance;
+  SecureStorage._createSingleton();
+  static final SecureStorage _instance = SecureStorage._createSingleton();
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
+    webOptions: WebOptions.defaultOptions,
+  );
+  Future&lt;void&gt; saveToken(
+    String key,
+    String token,
+  ) async {
+    await _secureStorage.write(key: key, value: token);
+  }
+
+  Future&lt;String?&gt; getToken(String key) async {
+    return _secureStorage.read(key: key);
+  }
+
+  Future&lt;void&gt; deleteAllToken() async {
+    return _secureStorage.deleteAll();
+  }
+}</code></pre></div>
+
+  <ul>
+    <li><code>flutter_secure_storage</code> は iOS では <b>Keychain</b>、Android では <b>Keystore</b> という OS の金庫に保存します。</li>
+    <li>保存は <code>'access'</code> と <code>'refresh'</code> という<b>名前（key）</b>で行い、読むときも同じ名前で取り出します。</li>
+    <li><code>deleteAllToken()</code> はログアウトで使う予定のメソッドです（まだどこからも呼ばれていません）。</li>
+  </ul>
+
+  <h3>シングルトンという書き方</h3>
+  <p>ハイライトした3行は「<b>アプリ全体でインスタンスを1つだけにする</b>」ための決まり文句です。どこで <code>SecureStorage()</code> と書いても、毎回同じ <code>_instance</code> が返ってきます。</p>
+  <ul>
+    <li><code>factory SecureStorage()</code>：新しく作る代わりに、用意済みのものを返すコンストラクタ</li>
+    <li><code>_createSingleton()</code>：先頭の <code>_</code> は「このファイルの外からは呼べない」の意味</li>
+    <li><code>static final _instance</code>：最初に1回だけ作られる本体</li>
+  </ul>
+  <p>通信を担当する <code>DioClient</code>（STEP 9）も、同じ書き方をしています。</p>
+
+  <div class="point"><p>トークンを読み書きするのは <code>SecureStorage</code> だけ、と決めておくと、保存方法を変えたくなったときもこのファイルだけ直せば済みます。</p></div>
+</section>
+
+<!-- ===================== 7 ===================== -->
+<section class="step" id="s7" data-on="screen provider service storage" data-title="起動時の振り分け">
+  <div class="kicker">STEP 7</div>
+  <h2>起動時の振り分け</h2>
+  <p class="lead">一度ログインした人に毎回パスワードを入力させるのは面倒です。そこでアプリは起動時に「保存済みのトークンがまだ使えるか」を確認し、<b>ホーム</b>と<b>ログイン</b>のどちらを最初に見せるか決めます。</p>
+
+  <div class="flow">
+    <div class="box">アプリ起動 → まずローディング画面</div>
+    <div class="down">▼ 保存済みの access を verify</div>
+    <div class="split">
+      <div><div class="box ok">有効 → ホーム</div></div>
+      <div>
+        <div class="box">無効 → refresh で再発行して再確認</div>
+        <div class="down">▼</div>
+        <div class="split">
+          <div class="box ok">OK → ホーム</div>
+          <div class="box ng">ダメ → ログイン</div>
+        </div>
+      </div>
+      <div><div class="box ng">トークンなし → ログイン</div></div>
+    </div>
+  </div>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/main.dart</b><span>アプリの入口</span></div>
+<pre><code class="lang-dart" data-hl="3,18,19">void main() async {
+  runApp(
+    const ProviderScope(
+      child: BeEnShotApp(),
+    ),
+  );
+}
+
+class BeEnShotApp extends ConsumerWidget {
+  const BeEnShotApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
+      title: 'BeEn Shot',
+      routerConfig: GoRouter(
+        routes: routes,
+        initialLocation:
+            ref.watch(initialRouteProvider).value ?? Routes.loading,
+      ),</code></pre></div>
+  <ul>
+    <li><code>ProviderScope</code>：Riverpod を使うために、アプリ全体を包む箱です。</li>
+    <li><code>ref.watch(initialRouteProvider)</code>：振り分け結果を<b>見張る</b>。結果がまだなら <code>.value</code> は null なので、<code>??</code> の右側の <code>Routes.loading</code>（ローディング画面）が使われます。</li>
+    <li>結果が届くと <code>build</code> がもう一度走り、<code>initialLocation</code> がホームかログインに変わります。これが画面の切り替わりの正体です。</li>
+  </ul>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/providers/initial_route.dart</b><span>振り分けを決める Provider</span></div>
+<pre><code class="lang-dart" data-hl="6">@Riverpod(keepAlive: true)
+class InitialRoute extends _$InitialRoute {
+  @override
+  Future&lt;String&gt; build() async {
+    try {
+      final isVarified = await AccountService().verify();
+      return isVarified ? Routes.home : Routes.login;
+    } catch (e) {
+      return Routes.login;
+    }
+  }
+}</code></pre></div>
+  <p><code>@Riverpod</code> を付けると、<code>initialRouteProvider</code> という名前の Provider が <code>initial_route.g.dart</code> に自動生成されます。<code>keepAlive: true</code> は「誰も見ていなくなっても結果を捨てない」の意味です。</p>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/services/account.dart</b><span>verify()</span></div>
+<pre><code class="lang-dart" data-hl="5,10,11,12,13">Future&lt;bool&gt; verify() async {
+  final dioClient = DioClient();
+  final url = '$baseUrl/token/verify/';
+  final secureStorage = SecureStorage();
+  final accessToken = await secureStorage.getToken('access');
+  if (accessToken?.isEmpty ?? true) return false;
+  try {
+    final response = await dioClient.unauthDio.post(url, data: {'token': accessToken});
+    if (response.statusCode == 200) return true;
+  } on DioException catch (e) {
+    final refreshToken = await secureStorage.getToken('refresh');
+    if (refreshToken ==null) return false;
+    final newAccessToken = await refreshAccessToken(refreshToken);
+    final response = await dioClient.unauthDio.post(url, data: {'token': newAccessToken});
+    if (response.statusCode == 200) return true;
+  }
+  return false;
+}</code></pre></div>
+
+  <h3>画面とURLの対応表</h3>
+  <div class="code"><div class="file"><b>been_shot_fe/lib/routes.dart</b><span>go_router</span></div>
+<pre><code class="lang-dart">abstract class Routes {
+  static const login = '/login';
+  static const signup = '/signup';
+  static const home = '/home';
+  static const loading = '/loading';
+}
+
+final routes = &lt;GoRoute&gt;[
+  GoRoute(path: Routes.login, builder: (ctx, state) =&gt; const LoginPage()),
+  GoRoute(path: Routes.signup, builder: (ctx, state) =&gt; const SignupPage()),
+  GoRoute(path: Routes.home, builder: (ctx, state) =&gt; const HomePage()),
+  GoRoute(path: Routes.loading, builder: (ctx, state) =&gt; const LoadingPage()),
+];</code></pre></div>
+  <p class="muted" style="font-size:14px">※ 見やすさのため、実際のファイルとは改行位置を変えています。</p>
+
+  <div class="point"><p>パス文字列を <code>Routes.home</code> のような定数にしておくと、打ち間違い（<code>'/hom'</code> など）をエディタが見つけてくれます。</p></div>
+</section>
+
+<!-- ===================== 8 ===================== -->
+<section class="step" id="s8" data-on="screen provider service" data-title="投稿一覧">
+  <div class="kicker">STEP 8</div>
+  <h2>投稿一覧：Provider と画面</h2>
+  <p class="lead">ホーム画面は「データを取ってくる係（Provider）」と「表示する係（Widget）」に分かれています。画面は Provider の状態が<b>読み込み中・エラー・データあり</b>のどれかを見て、表示を切り替えるだけです。</p>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/services/posts.dart</b><span>通信して Post のリストに変換</span></div>
+<pre><code class="lang-dart" data-hl="1,6,7,8">final dioClient = DioClient().authDio;
+Future&lt;List&lt;Post&gt;&gt; fetchPosts() async {
+  final url = '$baseUrl/posts/';
+  final response = await dioClient.get(url);
+
+  final jsonList = response.data as List&lt;dynamic&gt;;
+  return jsonList
+      .map((jsonItem) =&gt; Post.fromJson(jsonItem as Map&lt;String, dynamic&gt;))
+      .toList();
+}</code></pre></div>
+  <p>ここでは <code>authDio</code>（トークンを自動で付ける Dio）を使っています。JSON の配列を1件ずつ <code>Post.fromJson</code> で <code>Post</code> 型に変換しています。</p>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/providers/post_list.dart</b><span>Provider</span></div>
+<pre><code class="lang-dart">@riverpod
+class PostList extends _$PostList {
+  final postServices = PostsService();
+  @override
+  Future&lt;List&lt;Post&gt;&gt; build() async {
+    try {
+      final response = await postServices.fetchPosts();
+      return response;
+    } catch (e) {
+      rethrow;
+    }
+  }
+}</code></pre></div>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/screens/home.dart</b><span>画面（抜粋）</span></div>
+<pre><code class="lang-dart" data-hl="1,7,9,10,11">final asyncPosts = ref.watch(postListProvider);
+
+return Scaffold(
+  appBar: AppBar(toolbarHeight: 5.0),
+  body: RefreshIndicator(
+    onRefresh: () async {
+      ref.invalidate(postListProvider);
+    },
+    child: asyncPosts.when(
+      loading: () =&gt; const Center(child: CircularProgressIndicator()),
+      error: (err, _) =&gt; Center(child: Text('エラーが発生しました：$err')),
+      data: (posts) {
+        // 0件なら「投稿がありません」、あれば ListView.builder で PostTile を並べる
+      },
+    ),
+  ),
+  bottomNavigationBar: const CustomBottomBar(),
+  floatingActionButton: const CustomFloatingActionButton(),
+);</code></pre></div>
+  <ul>
+    <li><code>.when(loading:, error:, data:)</code>：3つの状態それぞれの見た目を書きます。<code>if</code> 文で状態を調べる必要がありません。</li>
+    <li><code>RefreshIndicator</code>：画面を下に引っ張ると <code>ref.invalidate</code> で Provider を作り直し、もう一度通信します。</li>
+    <li><code>ListView.builder</code>：画面に見えている分だけ <code>PostTile</code> を作るので、投稿が多くても軽く動きます。</li>
+  </ul>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/components/post_tile.dart</b><span>投稿1件の見た目（抜粋）</span></div>
+<pre><code class="lang-dart" data-hl="2,3,4,5,10">CircleAvatar(
+  backgroundImage: post.user.icon != null
+      ? NetworkImage(post.user.icon!)
+      : const AssetImage(
+          'assets/images/default-user-icon.png',
+        ) as ImageProvider,
+  radius: 10,
+),
+// ...
+if (post.photo != null)
+  Padding(
+    // 写真がある投稿だけ画像を表示
+  ),</code></pre></div>
+  <p>アイコンが未設定なら同梱の画像を使い、写真がある投稿だけ写真を表示します。STEP 2 で <code>String?</code>（null かもしれない）にしたことが、ここで効いてきます。</p>
+
+  <div class="point"><p>流れは <b>画面 → Provider → Service → Dio</b> の一方通行です。画面は「どうやって取ってくるか」を知りません。だから通信方法を変えても画面のコードはそのままで済みます。</p></div>
+</section>
+
+<!-- ===================== 9 ===================== -->
+<section class="step" id="s9" data-on="service dio storage" data-title="Interceptor">
+  <div class="kicker">STEP 9</div>
+  <h2>Interceptor：401 で自動リフレッシュ</h2>
+  <p class="lead">access トークンは10分で切れます。そのたびにログイン画面へ戻されたら使いものになりません。そこで<b>Interceptor（割り込み係）</b>が、全リクエストに自動でトークンを付け、期限切れなら裏で再発行してやり直します。</p>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/services/dio.dart</b><span>2種類の Dio を作る</span></div>
+<pre><code class="lang-dart" data-hl="5,6,8">class DioClient {
+  factory DioClient() =&gt; _instance;
+
+  DioClient._createSingleton() {
+    authDio = _createDio();
+    authDio.interceptors.add(AuthInterceptor(authDio));
+
+    unauthDio = _createDio();
+  }
+  static final DioClient _instance = DioClient._createSingleton();
+
+  late final Dio authDio;
+  late final Dio unauthDio;
+  // _createDio(): タイムアウト10秒・JSON・400以上はエラー扱い</code></pre></div>
+  <div class="tbl"><table>
+    <tr><th>Dio</th><th>Interceptor</th><th>使う場面</th></tr>
+    <tr><td><code>authDio</code></td><td>あり</td><td>ログインが必要な API（投稿一覧など）</td></tr>
+    <tr><td><code>unauthDio</code></td><td>なし</td><td>会員登録・ログイン・refresh・verify</td></tr>
+  </table></div>
+  <p>refresh のリクエストまで Interceptor を通すと、「refresh が 401 → また refresh…」と<b>無限ループ</b>しかねません。そのため2つに分けています。</p>
+
+  <h3>期限切れのときに起きること</h3>
+  <ol class="journey">
+    <li class="fe"><b>onRequest</b>：保存済みの access を <code>Authorization: Bearer …</code> ヘッダに付けて送る</li>
+    <li class="be"><b>サーバー</b>：期限切れなので <b>401</b> を返す</li>
+    <li class="fe"><b>onError</b>：401 を検知 → refresh トークンで新しい access をもらい、保存する</li>
+    <li class="fe"><b>やり直し</b>：新しい access で同じリクエストをもう一度送る</li>
+    <li class="fe"><b>成功</b>：結果を元の呼び出し元（PostsService）に返す。画面側は何も気づかない</li>
+  </ol>
+
+  <div class="code"><div class="file"><b>been_shot_fe/lib/services/auth_interceptor.dart</b><span>Dart</span></div>
+<pre><code class="lang-dart" data-hl="1,15,23,28,29,30,31">class AuthInterceptor extends QueuedInterceptor {
+  AuthInterceptor(this.dio);
+
+  final Dio dio;
+
+  @override
+  Future&lt;void&gt; onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    if (options.headers['Authorization']?.isEmpty ?? true) {
+      final secureStorage = SecureStorage();
+      final accessToken = await secureStorage.getToken('access');
+      if (accessToken != null) {
+        options.headers['Authorization'] = 'Bearer $accessToken';
+      }
+    }
+    return handler.next(options);
+  }
+
+  @override
+  Future&lt;void&gt; onError(DioException err, ErrorInterceptorHandler handler) async {
+    if (err.response?.statusCode == 401){
+      final secureStorage = SecureStorage();
+      final refreshToken = await secureStorage.getToken('refresh');
+      if (refreshToken != null){
+        try {
+          final newAccessToken = await AccountService().refreshAccessToken(refreshToken);
+          err.requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
+          final response = await dio.fetch(err.requestOptions);
+          return handler.resolve(response);
+        } catch (e) {
+          return handler.next(err);
+        }
+      }
+    }
+    return handler.next(err);
+  }
+}</code></pre></div>
+  <p class="muted" style="font-size:14px">※ 見やすさのため、一部の行をまとめています。</p>
+  <ul>
+    <li><code>handler.next(...)</code>：次へそのまま流す。<code>handler.resolve(response)</code>：「成功したことにして」結果を返す。</li>
+    <li><code>QueuedInterceptor</code>：リクエストを<b>1つずつ順番に</b>処理する Interceptor です。同時に何本も 401 が返ってきても、refresh が何回も同時に走らないようにしています。</li>
+    <li>refresh まで失敗したら（7日以上使っていない等）、そのままエラーを返します。</li>
+  </ul>
+
+  <div class="point"><p>「トークンを付ける」「切れたら再発行」を<b>1か所</b>にまとめたので、PostsService などの各サービスは認証のことを一切気にせず <code>authDio.get(url)</code> と書くだけで済みます。</p></div>
+</section>
+
+<!-- ===================== 10 ===================== -->
+<section class="step" id="s10" data-on="view model" data-title="権限と論理削除">
+  <div class="kicker">STEP 10</div>
+  <h2>権限・論理削除と、この先</h2>
+  <p class="lead">最後に、投稿1件を扱う API の「誰が何をしてよいか（権限）」と「消し方（論理削除）」を見て、これから作る機能を確認します。</p>
+
+  <div class="code"><div class="file"><b>been_shot/posts/permissions.py</b><span>自作の権限クラス</span></div>
+<pre><code class="lang-py" data-hl="4,5,7">class IsOwnerOrReadOnly(permissions.BasePermission):
+
+    def has_object_permission(self, request, view, obj):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        else:
+            return obj.user == request.user</code></pre></div>
+  <ul>
+    <li><code>SAFE_METHODS</code> は GET など<b>データを変えない</b>メソッド。これは誰でも OK。</li>
+    <li>それ以外（PUT・PATCH・DELETE）は、<b>投稿者本人</b>のときだけ OK。</li>
+  </ul>
+
+  <div class="code"><div class="file"><b>been_shot/posts/views.py</b><span>View</span></div>
+<pre><code class="lang-py" data-hl="6,7,8">class PostDetailView(generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsOwnerOrReadOnly]
+    serializer_class = PostSerializer
+    queryset = Post.objects.filter(is_deleted=False)
+
+    def perform_destroy(self, instance):
+        instance.is_deleted = True
+        instance.save()</code></pre></div>
+  <p><code>perform_destroy</code> を上書きして、DELETE が来ても<b>本当には消さず</b> <code>is_deleted = True</code> にするだけにしています。これを<b>論理削除</b>と呼びます。一覧と詳細の <code>queryset</code> は <code>is_deleted=False</code> で絞っているので、利用者からは消えたように見えます。</p>
+
+  <div class="note"><p><code>PostDetailView</code> の権限は <code>IsOwnerOrReadOnly</code> だけです。そのため、<b>ログインしていなくても</b>投稿の詳細は GET できます。一覧（<code>IsAuthenticated</code>）と揃えたいなら、<code>[IsAuthenticated, IsOwnerOrReadOnly]</code> のように並べます。</p></div>
+
+  <div class="point q"><p>本当に消す（物理削除）のと比べて、論理削除の<b>良いところ</b>と<b>困るところ</b>をそれぞれ1つずつ挙げてみよう。</p></div>
+
+  <h3>まだ「見た目だけ」の部品</h3>
+  <div class="tbl"><table>
+    <tr><th>部品</th><th>今の状態</th><th>次にやること</th></tr>
+    <tr><td><code>CustomFloatingActionButton</code>（＋ボタン）</td><td><code>onPressed: () {}</code></td><td>投稿作成画面を作り、<code>POST /api/posts/</code> につなぐ</td></tr>
+    <tr><td><code>CustomBottomBar</code>（下部バー）</td><td>タップしても何も起きない</td><td>Home / Favorites / Mypage の画面切り替え</td></tr>
+    <tr><td><code>PostTile</code> のハート</td><td>件数は常に <code>'0'</code></td><td>いいね機能（Model と API の追加が必要）</td></tr>
+    <tr><td><code>deleteAllToken()</code></td><td>どこからも呼ばれていない</td><td>ログアウトボタン</td></tr>
+  </table></div>
+
+  <h3>手元で動かすには</h3>
+  <div class="code"><div class="file"><b>Django（been_shot フォルダで）</b><span>ターミナル</span></div>
+<pre><code class="lang-sh">pip install -r requirements.txt
+python manage.py migrate
+python manage.py loaddata sample_data.json
+python manage.py runserver</code></pre></div>
+  <div class="code"><div class="file"><b>Flutter（been_shot_fe フォルダで）</b><span>ターミナル</span></div>
+<pre><code class="lang-sh">flutter pub get
+dart run build_runner build
+flutter run</code></pre></div>
+  <p class="muted" style="font-size:14px">テスト用アカウントについては <code>been_shot/TEST_ACCOUNT.md</code> を見てください。</p>
+
+  <div class="point"><p>おつかれさまでした！ 新しい機能を足すときも、このツアーと同じ順番（<b>Model → Serializer → View → URL → Service → Provider → 画面</b>）で考えると迷いません。</p></div>
+</section>
+
+</main>
+
+<nav class="nav" aria-label="ステップ移動">
+  <div class="nav-inner">
+    <button class="prev" id="prev">← 前へ</button>
+    <button class="next" id="next">次へ →</button>
+  </div>
+</nav>
+
+<div class="toc" id="toc" aria-hidden="true">
+  <div class="shade" data-close></div>
+  <div class="sheet">
+    <h3>目次</h3>
+    <ol id="tocList"></ol>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ---------- tiny syntax highlighter ---------- */
+  var KW = {
+    dart:"abstract async await break case catch class const continue default else extends factory false final finally for if import in is late new null on part required rethrow return static super switch this throw true try var void when while with Future String int bool dynamic List Map Object",
+    py:"and as class def elif else except False for from if import in is lambda None not or pass raise return True try while with",
+    json:"true false null",
+    sh:"pip python dart flutter"
+  };
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function highlightLine(line, lang){
+    var com = lang==="dart" ? "\\/\\/.*$" : (lang==="py"||lang==="sh") ? "#.*$" : "(?!)";
+    var re = new RegExp(com+"|(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')|(@\\w+)|\\b(\\d+(?:\\.\\d+)?)\\b|\\b([A-Za-z_]\\w*)\\b","g");
+    var kws = (" "+(KW[lang]||"")+" ");
+    var out="", last=0, m;
+    while((m=re.exec(line))){
+      out += esc(line.slice(last,m.index));
+      var t=m[0], cls=null;
+      if(m[1]) cls="tk-str";
+      else if(m[2]) cls="tk-ann";
+      else if(m[3]) cls="tk-num";
+      else if(m[4]) cls = kws.indexOf(" "+t+" ")>=0 ? "tk-kw" : null;
+      else cls="tk-com";
+      out += cls ? '<span class="'+cls+'">'+esc(t)+'</span>' : esc(t);
+      last = re.lastIndex;
+      if(m[0].length===0) re.lastIndex++;
+    }
+    return out + esc(line.slice(last));
+  }
+  var blocks = document.querySelectorAll("pre code");
+  for (var i=0;i<blocks.length;i++){
+    var el=blocks[i], lang=(el.className.match(/lang-(\w+)/)||[])[1]||"";
+    var hl=(el.getAttribute("data-hl")||"").split(",").map(Number);
+    var lines=el.textContent.replace(/\n$/,"").split("\n");
+    el.innerHTML = lines.map(function(l,idx){
+      return '<span class="ln'+(hl.indexOf(idx+1)>=0?' hl':'')+'">'+(highlightLine(l,lang)||" ")+'</span>';
+    }).join("");
+  }
+
+  /* ---------- tour mode ---------- */
+  document.body.classList.remove("no-js");
+  var main=document.getElementById("main");
+  main.classList.add("tour");
+  var steps=[].slice.call(document.querySelectorAll(".step"));
+  var nodes=[].slice.call(document.querySelectorAll(".node"));
+  var bar=document.getElementById("bar"), count=document.getElementById("count");
+  var prev=document.getElementById("prev"), next=document.getElementById("next");
+  var toc=document.getElementById("toc"), tocList=document.getElementById("tocList");
+  var map=document.getElementById("map");
+  var cur=0;
+
+  steps.forEach(function(s,i){
+    var li=document.createElement("li");
+    var a=document.createElement("a");
+    a.href="#"+s.id;
+    a.innerHTML="<b>"+(i+1)+"</b>"+s.querySelector("h2").textContent;
+    a.addEventListener("click",function(e){e.preventDefault();go(i);closeToc();});
+    li.appendChild(a); tocList.appendChild(li);
+  });
+  var tocLinks=[].slice.call(tocList.querySelectorAll("a"));
+
+  function go(i, noScroll){
+    cur=Math.max(0,Math.min(steps.length-1,i));
+    steps.forEach(function(s,k){s.classList.toggle("active",k===cur);});
+    var on=(steps[cur].getAttribute("data-on")||"").split(" ");
+    nodes.forEach(function(n){n.classList.toggle("on",on.indexOf(n.getAttribute("data-n"))>=0);});
+    tocLinks.forEach(function(a,k){a.classList.toggle("cur",k===cur);});
+    bar.style.width=((cur+1)/steps.length*100)+"%";
+    count.textContent=(cur+1)+" / "+steps.length;
+    prev.disabled = cur===0;
+    next.textContent = cur===steps.length-1 ? "最初に戻る ↺" : "次へ："+(steps[cur+1].getAttribute("data-title"))+" →";
+    if(history.replaceState) history.replaceState(null,"","#"+steps[cur].id);
+    try{localStorage.setItem("beenshot-tour-step",String(cur));}catch(e){}
+    if(!noScroll) window.scrollTo(0,0);
+  }
+  prev.addEventListener("click",function(){go(cur-1);});
+  next.addEventListener("click",function(){go(cur===steps.length-1?0:cur+1);});
+  document.addEventListener("keydown",function(e){
+    if(e.target.closest && e.target.closest("input,textarea")) return;
+    if(e.key==="ArrowRight") go(cur+1);
+    if(e.key==="ArrowLeft") go(cur-1);
+    if(e.key==="Escape") closeToc();
+  });
+
+  function openToc(){toc.classList.add("open");toc.setAttribute("aria-hidden","false");}
+  function closeToc(){toc.classList.remove("open");toc.setAttribute("aria-hidden","true");}
+  document.getElementById("tocBtn").addEventListener("click",openToc);
+  toc.querySelector("[data-close]").addEventListener("click",closeToc);
+
+  document.getElementById("mapBtn").addEventListener("click",function(){
+    map.classList.toggle("collapsed");
+    try{localStorage.setItem("beenshot-tour-map",map.classList.contains("collapsed")?"0":"1");}catch(e){}
+  });
+  try{ if(localStorage.getItem("beenshot-tour-map")==="0") map.classList.add("collapsed"); }catch(e){}
+
+  /* swipe on phones */
+  var sx=null, sy=null;
+  main.addEventListener("touchstart",function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY;},{passive:true});
+  main.addEventListener("touchend",function(e){
+    if(sx===null) return;
+    var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
+    var inCode = e.target.closest && e.target.closest("pre,.tbl");
+    if(!inCode && Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.5) go(dx<0?cur+1:cur-1);
+    sx=null;
+  },{passive:true});
+
+  var start=0, h=location.hash.replace("#","");
+  var byHash=steps.findIndex(function(s){return s.id===h;});
+  if(byHash>=0) start=byHash;
+  else { try{var saved=parseInt(localStorage.getItem("beenshot-tour-step"),10); if(saved>=0) start=saved;}catch(e){} }
+  go(start,true);
+})();
+</script>
+</body>
+</html>
