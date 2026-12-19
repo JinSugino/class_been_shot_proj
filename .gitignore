@@ -6,7 +6,10 @@
 __pycache__/
 *.pyc
 been_shot/db.sqlite3
-been_shot/media/
+been_shot/media/*
+!been_shot/media/post_photos/
+been_shot/media/post_photos/*
+!been_shot/media/post_photos/sample_*.png
 
 # IDE
 .idea/
