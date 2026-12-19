@@ -69,7 +69,7 @@ python manage.py loaddata sample_data.json
 ```
 
 `db.sqlite3` はリポジトリに含めていません。`migrate` で新しく作られます。
-`sample_data.json` を読み込むと、ユーザー 5 人と投稿 20 件が入ります。投稿の画像（`media/post_photos/sample_1.png`〜`sample_5.png`）はリポジトリに含まれています。
+`sample_data.json` を読み込むと、ユーザー 5 人と投稿 10 件が入ります。投稿の画像（`media/post_photos/sample_1.png`〜`sample_5.png`）はリポジトリに含まれています。
 
 ### 2-3. 管理者（スーパーユーザー）を用意する
 
